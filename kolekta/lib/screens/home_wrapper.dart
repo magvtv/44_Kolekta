@@ -46,9 +46,18 @@ class _HomeWrapperState extends State<HomeWrapper> {
           selectedItemColor: const Color(0xFFD50000),
           unselectedItemColor: Colors.white54,
           items: const [
-            BottomNavigationBarItem(icon: Icon(Icons.explore), label: 'DROPZ'),
-            BottomNavigationBarItem(icon: Icon(Icons.grid_view), label: 'VAULT'),
-            BottomNavigationBarItem(icon: Icon(Icons.qr_code_scanner), label: 'UNLOCK'),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.local_fire_department), 
+              label: 'DROPZ',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.auto_awesome), 
+              label: 'VAULT',
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.qr_code_scanner), 
+              label: 'UNLOCK',
+            ),
           ],
         ),
       ),

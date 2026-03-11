@@ -60,8 +60,9 @@ class _DropzScreenState extends State<DropzScreen>
                         ),
                       ),
                       const SizedBox(width: 10),
+                      // Changed from "Nairobi Art Collective" to specific Series
                       const Text(
-                        'Nairobi Legends Vol. 1',
+                        'Album Season Vol. 1',
                         style: TextStyle(color: Colors.white70, fontSize: 12),
                       ),
                     ],
@@ -79,7 +80,7 @@ class _DropzScreenState extends State<DropzScreen>
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'Collect them all. Flex forever.',
+                    'Collect your favorite artists. Unlock the hype.',
                     style: TextStyle(color: Colors.white60, fontSize: 14),
                   ),
                 ],
@@ -87,7 +88,7 @@ class _DropzScreenState extends State<DropzScreen>
             ),
           ),
 
-          // Featured Hero Card with Hype Counter
+          // Featured Hero Card (Artist Focused)
           SliverToBoxAdapter(
             child: Container(
               margin: const EdgeInsets.symmetric(horizontal: 20),
@@ -111,8 +112,9 @@ class _DropzScreenState extends State<DropzScreen>
                 borderRadius: BorderRadius.circular(16),
                 child: Stack(
                   children: [
+                    // Placeholder for Artist Silhouette/Image
                     CachedNetworkImage(
-                      imageUrl: 'https://via.placeholder.com/600x400/000000/D50000?text=FEATURED+DROP',
+                      imageUrl: 'https://via.placeholder.com/600x400/000000/D50000?text=NYASHINSKI',
                       fit: BoxFit.cover,
                       width: double.infinity,
                       height: double.infinity,
@@ -143,20 +145,23 @@ class _DropzScreenState extends State<DropzScreen>
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          // Changed to Artist Name
                           const Text(
-                            'MATATU KING',
+                            'NYASHINSKI',
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 24,
                               fontWeight: FontWeight.bold,
                             ),
                           ),
+                          // Changed to Series/Event Context
                           const Text(
-                            'Nairobi Art Collective',
+                            'Malaika Album Edition',
                             style: TextStyle(color: Colors.white70, fontSize: 14),
                           ),
                           const SizedBox(height: 12),
-                          const HypeCounter(endDate: null), // Pass actual date
+                          // Hype Counter tied to Album Drop Date
+                          const HypeCounter(endDate: null),
                           const SizedBox(height: 12),
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -190,7 +195,7 @@ class _DropzScreenState extends State<DropzScreen>
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   const Text(
-                    'ALL COLLECTIBLES',
+                    'ALL ARTISTS',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 16,
@@ -199,7 +204,7 @@ class _DropzScreenState extends State<DropzScreen>
                     ),
                   ),
                   Text(
-                    '${items.length} ITEMS',
+                    '${items.length} COLLECTIBLES',
                     style: const TextStyle(color: Colors.white54, fontSize: 12),
                   ),
                 ],
