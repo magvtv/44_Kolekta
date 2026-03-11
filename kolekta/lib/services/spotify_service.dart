@@ -1,16 +1,12 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
+import '../config/spotify_config.dart';
 
 class SpotifyService {
-  final String clientId;
-  final String clientSecret;
+  final String clientId = SpotifyConfig.clientId;
+  final String clientSecret = SpotifyConfig.clientSecret;
   String? _accessToken;
-
-  SpotifyService({
-    required this.clientId,
-    required this.clientSecret,
-  });
 
   // Get access token (cached)
   Future<String> _getAccessToken() async {
@@ -32,28 +28,25 @@ class SpotifyService {
         return _accessToken!;
       }
     } catch (e) {
-      debugPrint('Spotify API Error: $e');
+      debugPrint('Spotify Auth Error: $e');
     }
     throw Exception('Failed to get Spotify token');
   }
 
-  // Search for artist
-  Future<Map<String, dynamic>?> searchArtist(String artistName) async {
+  // Get artist data by ID
+  Future<Map<String, dynamic>?> getArtist(String artistId) async {
     try {
       final token = await _getAccessToken();
       final response = await http.get(
-        Uri.parse('https://api.spotify.com/v1/search?q=${Uri.encodeComponent(artistName)}&type=artist&limit=1'),
+        Uri.parse('https://api.spotify.com/v1/artists/$artistId'),
         headers: {'Authorization': 'Bearer $token'},
       );
 
       if (response.statusCode == 200) {
-        final data = json.decode(response.body);
-        if (data['artists']['items'].isNotEmpty) {
-          return data['artists']['items'][0];
-        }
+        return json.decode(response.body);
       }
     } catch (e) {
-      debugPrint('Spotify Search Error: $e');
+      debugPrint('Spotify Artist Error: $e');
     }
     return null;
   }
@@ -80,12 +73,12 @@ class SpotifyService {
     return [];
   }
 
-  // Fetch full artist data
-  Future<Map<String, dynamic>?> fetchArtistData(String artistName) async {
-    final artistData = await searchArtist(artistName);
+  // Fetch full artist data for our model
+  Future<Map<String, dynamic>?> fetchArtistData(String artistId) async {
+    final artistData = await getArtist(artistId);
     if (artistData == null) return null;
 
-    final topTracks = await getTopTracks(artistData['id']);
+    final topTracks = await getTopTracks(artistId);
 
     return {
       'name': artistData['name'],
@@ -95,8 +88,8 @@ class SpotifyService {
           ? artistData['images'][0]['url']
           : '',
       'genre': artistData['genres']?.isNotEmpty == true
-          ? artistData['genres'][0]
-          : 'Unknown',
+          ? artistData['genres'][0].toString().toUpperCase()
+          : 'UNKNOWN',
       'topSongs': topTracks,
     };
   }
