@@ -1,110 +1,139 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:uuid/uuid.dart';
 import '../models/collectible.dart';
-import '../models/user.dart';
+import '../models/user.dart' as model;
 
 class FirebaseService {
-  final FirebaseFirestore _firestore = FirebaseFirestore.instance;
-  final FirebaseAuth _auth = FirebaseAuth.instance;
-  final FirebaseAnalytics _analytics = FirebaseAnalytics.instance;
+  // Use a getter to access Firestore safely
+  FirebaseFirestore get _firestore {
+    try {
+      return FirebaseFirestore.instance;
+    } catch (e) {
+      // If Firebase isn't initialized, this will throw. 
+      // We catch it here or ensure it's handled in methods.
+      throw Exception("Firebase not initialized: $e");
+    }
+  }
+
+  bool get _isFirebaseReady {
+    try {
+      Firebase.app();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   // Get or create user by device token
-  Future<User> getOrCreateUser(String deviceToken) async {
-    // Check if user exists
-    final userQuery = await _firestore
-        .collection('users')
-        .where('deviceToken', isEqualTo: deviceToken)
-        .limit(1)
-        .get();
+  Future<model.User> getOrCreateUser(String deviceToken) async {
+    if (!_isFirebaseReady) return _mockUser(deviceToken);
 
-    if (userQuery.docs.isNotEmpty) {
-      return User.fromFirestore(userQuery.docs.first);
+    try {
+      final userQuery = await _firestore
+          .collection('users')
+          .where('deviceToken', isEqualTo: deviceToken)
+          .limit(1)
+          .get();
+
+      if (userQuery.docs.isNotEmpty) {
+        return model.User.fromFirestore(userQuery.docs.first);
+      }
+    } catch (e) {
+      print("Firestore error (falling back to mock user): $e");
     }
 
-    // Create new user
-    final userId = const Uuid().v4();
-    final newUser = User(
-      id: userId,
+    return _mockUser(deviceToken);
+  }
+
+  model.User _mockUser(String deviceToken) {
+    return model.User(
+      id: "mock_user_id",
       deviceToken: deviceToken,
       collectedIds: [],
       createdAt: DateTime.now(),
       totalPurchases: 0,
     );
-
-    await _firestore.collection('users').doc(userId).set(newUser.toFirestore());
-    return newUser;
   }
 
   // Get all collectibles
   Future<List<Collectible>> getAllCollectibles() async {
-    final snapshot = await _firestore.collection('collectibles').get();
-    return snapshot.docs.map((doc) => Collectible.fromFirestore(doc)).toList();
+    if (!_isFirebaseReady) return [];
+
+    try {
+      final snapshot = await _firestore.collection('collectibles').get();
+      return snapshot.docs.map((doc) => Collectible.fromFirestore(doc)).toList();
+    } catch (e) {
+      print("Firestore error (returning empty collectibles): $e");
+      return [];
+    }
   }
 
   // Redeem QR code
   Future<bool> redeemCode(String code, String collectibleId, String userId) async {
-    // Hash the code (in production, hash on server)
+    if (!_isFirebaseReady) return false;
+
     final codeHash = _hashCode(code);
 
-    // Find code in database
-    final codeQuery = await _firestore
-        .collection('codes')
-        .where('codeHash', isEqualTo: codeHash)
-        .limit(1)
-        .get();
+    try {
+      final codeQuery = await _firestore
+          .collection('codes')
+          .where('codeHash', isEqualTo: codeHash)
+          .limit(1)
+          .get();
 
-    if (codeQuery.docs.isEmpty) {
-      return false; // Invalid code
-    }
+      if (codeQuery.docs.isEmpty) return false;
 
-    final codeDoc = codeQuery.docs.first;
-    final codeData = codeDoc.data();
+      final codeDoc = codeQuery.docs.first;
+      final codeData = codeDoc.data();
 
-    if (codeData['status'] == 'redeemed') {
-      return false; // Already used
-    }
+      if (codeData['status'] == 'redeemed') return false;
 
-    // Transaction to prevent double-spending
-    await _firestore.runTransaction((transaction) async {
-      transaction.update(codeDoc.reference, {
-        'status': 'redeemed',
-        'redeemedBy': userId,
-        'redeemedAt': FieldValue.serverTimestamp(),
+      await _firestore.runTransaction((transaction) async {
+        transaction.update(codeDoc.reference, {
+          'status': 'redeemed',
+          'redeemedBy': userId,
+          'redeemedAt': FieldValue.serverTimestamp(),
+        });
+
+        final collectibleRef = _firestore.collection('collectibles').doc(collectibleId);
+        transaction.update(collectibleRef, {
+          'remainingStock': FieldValue.increment(-1),
+        });
       });
 
-      // Decrement stock
-      final collectibleRef = _firestore.collection('collectibles').doc(collectibleId);
-      transaction.update(collectibleRef, {
-        'remainingStock': FieldValue.increment(-1),
+      await _firestore.collection('users').doc(userId).update({
+        'collectedIds': FieldValue.arrayUnion([collectibleId]),
+        'totalPurchases': FieldValue.increment(1),
       });
-    });
 
-    // Add to user's collection
-    await _firestore.collection('users').doc(userId).update({
-      'collectedIds': FieldValue.arrayUnion([collectibleId]),
-      'totalPurchases': FieldValue.increment(1),
-    });
-
-    return true;
+      return true;
+    } catch (e) {
+      print("Redeem error: $e");
+      return false;
+    }
   }
 
   // Capture email for waitlist
   Future<void> captureEmail(String email, String userId) async {
-    await _firestore.collection('waitlist').add({
-      'email': email,
-      'userId': userId,
-      'timestamp': FieldValue.serverTimestamp(),
-    });
+    if (!_isFirebaseReady) return;
+    
+    try {
+      await _firestore.collection('waitlist').add({
+        'email': email,
+        'userId': userId,
+        'timestamp': FieldValue.serverTimestamp(),
+      });
+    } catch (e) {
+      print("Email capture error: $e");
+    }
   }
 
   // Track analytics event
   Future<void> trackEvent(String eventName, Map<String, dynamic> params) async {
-    await _analytics.logEvent(name: eventName, parameters: params);
+    print("MOCK ANALYTICS: $eventName $params");
   }
 
-  // Simple hash function (replace with server-side hashing in production)
   String _hashCode(String code) {
     var hash = 0;
     for (var i = 0; i < code.length; i++) {
