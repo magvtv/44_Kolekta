@@ -1,0 +1,64 @@
+# Environment Secrets (Crucial for Spotify/M-PESA keys)
+.env
+.env.*
+*.env
+
+# Flutter/Dart related
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+
+# Android related
+**/android/**/generated/
+**/android/app/debug/
+**/android/app/profile/
+**/android/app/release/
+*.jks
+*.keystore
+*.properties
+!local.properties
+!gradle.properties
+
+# Firebase Configuration (Optional: exclude if you want to keep project IDs private)
+google-services.json
+GoogleService-Info.plist
+
+# iOS related
+**/ios/Flutter/.last_build_id
+**/ios/Flutter/Generated.xcconfig
+**/ios/Flutter/flutter_export_environment.sh
+**/ios/ServiceDefinitions.json
+**/ios/Runner/GeneratedPluginRegistrant.*
+Packages
+cmake-build-debug/
+DerivedData/
+*.moved-aside
+*.xcuserstate
+
+# IDEs
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+.history
+
+# macOS/OSX
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon
+
+# Logs and databases
+*.log
+*.sql
+*.sqlite
+
+# Symbolication/Obfuscation
+app.*.symbols
+app.*.map.json
